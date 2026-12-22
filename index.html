@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0860: Bonsai Spectroscope</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Responsive HTML5 Canvas -->
+    <canvas id="gameCanvas" aria-label="G0860 Bonsai Spectroscope Game Canvas"></canvas>
+
+    <!-- In-Game HUD Overlay -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hudScore" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hudTimer" class="hud-value">02:00</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill hud-pill-accent">
+          <span class="hud-label">LEVEL</span>
+          <span id="hudLevel" class="hud-value">1</span>
+        </div>
+        <div class="hud-pill hud-pill-accent">
+          <span class="hud-label">PHASE</span>
+          <span id="hudPhase" class="hud-value">1</span>
+        </div>
+        <div class="hud-pill beat-pill" title="Rhythm Pulse">
+          <span id="beatDot" class="beat-dot"></span>
+          <span id="hudCombo" class="hud-value">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill mode-pill" id="hudToolPill">
+          <span class="hud-label">TOOL</span>
+          <span id="hudTool" class="hud-value">PRISM</span>
+        </div>
+        <button id="btnPause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">II</button>
+      </div>
+    </header>
+
+    <!-- Subtle bottom control hint during gameplay -->
+    <div id="controlBar" class="control-bar hidden">
+      <span><strong>A/D</strong> Move</span>
+      <span><strong>Mouse / Q/E</strong> Aim</span>
+      <span><strong>1–4 / Scroll</strong> Band</span>
+      <span><strong>Click</strong> Prune</span>
+      <span><strong>Space</strong> Pulse</span>
+      <span><strong>Z/C</strong> Split Supply</span>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <section id="mainMenu" class="overlay menu-overlay">
+      <div class="menu-card">
+        <div class="title-badge">G0860</div>
+        <h1 class="game-title">Bonsai Spectroscope</h1>
+        <p class="game-subtitle">
+          Disperse living light across miniature gardens. Align the spectrum,
+          prune obstructing boughs, unlock the four elements, and harmonize both chutes.
+        </p>
+
+        <nav class="menu-actions" aria-label="Main Menu">
+          <button id="btnPlay" class="btn btn-primary">Play</button>
+          <button id="btnLevelSelect" class="btn">Level Select</button>
+          <button id="btnHowToPlay" class="btn">How to Play</button>
+          <button id="btnSettings" class="btn">Settings</button>
+        </nav>
+
+        <div class="element-legend" aria-hidden="true">
+          <span class="elem-chip fire">Fire</span>
+          <span class="elem-chip water">Water</span>
+          <span class="elem-chip nature">Nature</span>
+          <span class="elem-chip crystal">Crystal</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Select Overlay -->
+    <section id="levelSelectOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Level Select</h2>
+          <button class="icon-btn modal-close" data-close="levelSelectOverlay" aria-label="Close">×</button>
+        </div>
+        <div id="levelGrid" class="level-grid"></div>
+        <div class="modal-footer">
+          <button class="btn" data-close="levelSelectOverlay">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to Play Overlay -->
+    <section id="howToPlayOverlay" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2>How to Play</h2>
+          <button class="icon-btn modal-close" data-close="howToPlayOverlay" aria-label="Close">×</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h3>1. Aim the Spectroscope</h3>
+            <p>Slide left/right with <strong>A/D</strong> or <strong>←/→</strong>, and aim the crystal lens with your <strong>mouse</strong> or <strong>Q/E</strong>. Switch spectral bands using <strong>1–4</strong> or the <strong>mouse wheel</strong>.</p>
+          </div>
+          <div class="guide-item">
+            <h3>2. Prune Obstructing Branches</h3>
+            <p>Dark bonsai twigs block your light beam. Click directly on a highlighted twig to snip it away, earning rhythm points when timed with the pulse.</p>
+          </div>
+          <div class="guide-item">
+            <h3>3. Unlock Elemental Locks</h3>
+            <p>Match each glowing lock with its color band: <strong class="txt-fire">Fire (Red)</strong>, <strong class="txt-water">Water (Blue)</strong>, <strong class="txt-nature">Nature (Green)</strong>, and <strong class="txt-crystal">Crystal (Violet)</strong>. Hold the beam or press <strong>Space</strong> on the beat to charge faster.</p>
+          </div>
+          <div class="guide-item">
+            <h3>4. Balance Both Chutes</h3>
+            <p>Once locks open, divert light to the <strong>Left</strong> and <strong>Right Output Chutes</strong> until both gauges stay balanced near the golden equilibrium band.</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-close="howToPlayOverlay">Got It</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Overlay -->
+    <section id="settingsOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Settings</h2>
+          <button class="icon-btn modal-close" data-close="settingsOverlay" aria-label="Close">×</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="chkSfx" checked />
+          </label>
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input type="range" id="rngVolume" min="0" max="100" value="65" />
+          </label>
+          <label class="setting-row">
+            <span>Rhythm Pulse Assist</span>
+            <input type="checkbox" id="chkBeatAssist" checked />
+          </label>
+          <label class="setting-row">
+            <span>Reduced Glow Effects</span>
+            <input type="checkbox" id="chkReducedGlow" />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-close="settingsOverlay">Save &amp; Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2>Paused</h2>
+        <p class="muted-text">The garden awaits your next harmonic pulse.</p>
+        <div class="menu-actions">
+          <button id="btnResume" class="btn btn-primary">Resume</button>
+          <button id="btnRestart" class="btn">Restart Phase</button>
+          <button id="btnQuitToMenu" class="btn">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase Complete / Game Over Overlay -->
+    <section id="resultOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div id="resultBadge" class="title-badge">HARMONIZED</div>
+        <h2 id="resultTitle">Phase Complete!</h2>
+        <p id="resultMessage" class="muted-text">Both chutes sing in spectral equilibrium.</p>
+        <div class="result-stats">
+          <div><span class="hud-label">SCORE</span><strong id="resScore">0</strong></div>
+          <div><span class="hud-label">TIME LEFT</span><strong id="resTime">00:00</strong></div>
+          <div><span class="hud-label">LOCKS</span><strong id="resLocks">4/4</strong></div>
+        </div>
+        <div class="menu-actions">
+          <button id="btnNextPhase" class="btn btn-primary">Play Again</button>
+          <button id="btnResultMenu" class="btn">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

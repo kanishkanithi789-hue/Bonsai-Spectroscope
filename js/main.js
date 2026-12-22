@@ -1,0 +1,306 @@
+// G0860: Bonsai Spectroscope — Main Loop & UI Controller
+(() => {
+  const { LEVELS, LEVEL_TITLES, ELEMENTS, ELEMENT_ORDER } = window.GameConfig;
+  const engine = window.GameEngine;
+  const renderer = window.GameRenderer;
+  const audio = window.GameAudio;
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI Elements
+  const hud = document.getElementById("hud");
+  const controlBar = document.getElementById("controlBar");
+  const hudScore = document.getElementById("hudScore");
+  const hudTimer = document.getElementById("hudTimer");
+  const hudLevel = document.getElementById("hudLevel");
+  const hudPhase = document.getElementById("hudPhase");
+  const hudCombo = document.getElementById("hudCombo");
+  const hudTool = document.getElementById("hudTool");
+  const beatDot = document.getElementById("beatDot");
+
+  const mainMenu = document.getElementById("mainMenu");
+  const levelSelectOverlay = document.getElementById("levelSelectOverlay");
+  const levelGrid = document.getElementById("levelGrid");
+  const howToPlayOverlay = document.getElementById("howToPlayOverlay");
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const resultOverlay = document.getElementById("resultOverlay");
+
+  const resultBadge = document.getElementById("resultBadge");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultMessage = document.getElementById("resultMessage");
+  const resScore = document.getElementById("resScore");
+  const resTime = document.getElementById("resTime");
+  const resLocks = document.getElementById("resLocks");
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function showOnly(overlay) {
+    [mainMenu, levelSelectOverlay, howToPlayOverlay, settingsOverlay, pauseOverlay, resultOverlay].forEach((el) => {
+      el.classList.add("hidden");
+    });
+    if (overlay) overlay.classList.remove("hidden");
+  }
+
+  function setGameplayHud(visible) {
+    hud.classList.toggle("hidden", !visible);
+    controlBar.classList.toggle("hidden", !visible);
+  }
+
+  function startLevel(index = 0) {
+    audio.unlock();
+    audio.click();
+    engine.loadLevel(index);
+    engine.state.mode = "playing";
+    showOnly(null);
+    setGameplayHud(true);
+    resultShown = false;
+  }
+
+  function buildLevelSelect() {
+    levelGrid.innerHTML = "";
+    LEVEL_TITLES.forEach((grp) => {
+      const phases = LEVELS.filter((p) => p.level === grp.level);
+      const firstPhase = phases[0]?.phase || 1;
+      const levelUnlocked = engine.isPhaseUnlocked(firstPhase);
+
+      const section = document.createElement("div");
+      section.className = `level-section${levelUnlocked ? "" : " level-locked"}`;
+
+      const heading = document.createElement("h3");
+      heading.className = "level-section-title";
+      heading.textContent = `LEVEL ${grp.level} – ${grp.title}`;
+      section.appendChild(heading);
+
+      const row = document.createElement("div");
+      row.className = "phase-row";
+
+      phases.forEach((lvl) => {
+        const idx = LEVELS.indexOf(lvl);
+        const unlocked = engine.isPhaseUnlocked(lvl.phase);
+        const completed = engine.isPhaseCompleted(lvl.phase);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `level-card${unlocked ? "" : " locked"}${completed ? " completed" : ""}`;
+        card.disabled = !unlocked;
+        card.innerHTML = `
+          <div class="phase-card-top">
+            <span class="phase-num">Phase ${lvl.phase}</span>
+            <span class="phase-status">${completed ? "✓" : unlocked ? "PLAY" : "🔒"}</span>
+          </div>
+          <h4>${lvl.title}</h4>
+          <p>${unlocked ? lvl.objective : "Complete previous phase to unlock."}</p>
+          <div class="phase-meta">${lvl.bpm} BPM · ${lvl.timeLimit}s · ${lvl.locks.length} Locks</div>
+        `;
+        if (unlocked) {
+          card.addEventListener("click", () => startLevel(idx));
+        }
+        row.appendChild(card);
+      });
+
+      section.appendChild(row);
+      levelGrid.appendChild(section);
+    });
+  }
+
+  function updateHud() {
+    const st = engine.state;
+    const def = LEVELS[st.levelIndex] || LEVELS[0];
+    hudScore.textContent = st.score;
+    hudTimer.textContent = formatTime(st.timeLeft);
+    hudLevel.textContent = def.level;
+    hudPhase.textContent = def.phase;
+    hudCombo.textContent = `x${st.combo}`;
+
+    const elem = ELEMENTS[ELEMENT_ORDER[st.player.bandIndex]];
+    hudTool.textContent = elem.name.toUpperCase();
+    hudTool.style.color = elem.color;
+
+    beatDot.classList.toggle("pulse", st.beatPulse > 0.55);
+  }
+
+  let resultShown = false;
+  function checkResultModal() {
+    const st = engine.state;
+    if ((st.mode === "victory" || st.mode === "gameover") && !resultShown) {
+      resultShown = true;
+      setGameplayHud(false);
+      const unlockedCount = st.locks.filter((l) => l.unlocked).length;
+      const curDef = LEVELS[st.levelIndex] || LEVELS[0];
+      const hasNext = st.mode === "victory" && st.levelIndex < LEVELS.length - 1;
+      const btnNext = document.getElementById("btnNextPhase");
+      if (st.mode === "victory") {
+        resultBadge.textContent = st.levelIndex === LEVELS.length - 1 ? "GRAND MASTER" : "HARMONIZED";
+        resultTitle.textContent = `Phase ${curDef.phase}: ${curDef.title}`;
+        resultMessage.textContent = hasNext
+          ? `Phase ${curDef.phase + 1} unlocked! Ready for the next harmonic garden.`
+          : "You completed all 5 levels and mastered the Final Spectrum!";
+        btnNext.textContent = hasNext ? `Next: Phase ${curDef.phase + 1}` : "Replay Final Spectrum";
+      } else {
+        resultBadge.textContent = "TIME UP";
+        resultTitle.textContent = "Twilight Fell";
+        resultMessage.textContent = `${curDef.objective}`;
+        btnNext.textContent = "Retry Phase";
+      }
+      resScore.textContent = st.score;
+      resTime.textContent = formatTime(st.timeLeft);
+      resLocks.textContent = `${unlockedCount}/${st.locks.length}`;
+      showOnly(resultOverlay);
+    }
+  }
+
+  // Menu Buttons
+  document.getElementById("btnPlay").addEventListener("click", () => startLevel(0));
+  document.getElementById("btnLevelSelect").addEventListener("click", () => {
+    audio.click();
+    buildLevelSelect();
+    showOnly(levelSelectOverlay);
+  });
+  document.getElementById("btnHowToPlay").addEventListener("click", () => {
+    audio.click();
+    showOnly(howToPlayOverlay);
+  });
+  document.getElementById("btnSettings").addEventListener("click", () => {
+    audio.click();
+    showOnly(settingsOverlay);
+  });
+
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.click();
+      showOnly(mainMenu);
+    });
+  });
+
+  // Pause & Result Buttons
+  document.getElementById("btnPause").addEventListener("click", () => {
+    if (engine.state.mode === "playing") {
+      audio.click();
+      engine.state.mode = "paused";
+      showOnly(pauseOverlay);
+    }
+  });
+  document.getElementById("btnResume").addEventListener("click", () => {
+    audio.click();
+    engine.state.mode = "playing";
+    showOnly(null);
+  });
+  document.getElementById("btnRestart").addEventListener("click", () => startLevel(engine.state.levelIndex));
+  document.getElementById("btnQuitToMenu").addEventListener("click", () => {
+    audio.click();
+    engine.state.mode = "menu";
+    setGameplayHud(false);
+    showOnly(mainMenu);
+  });
+  document.getElementById("btnNextPhase").addEventListener("click", () => {
+    const st = engine.state;
+    if (st.mode === "victory" && st.levelIndex < LEVELS.length - 1) {
+      startLevel(st.levelIndex + 1);
+    } else {
+      startLevel(st.levelIndex);
+    }
+  });
+  document.getElementById("btnResultMenu").addEventListener("click", () => {
+    audio.click();
+    engine.state.mode = "menu";
+    setGameplayHud(false);
+    showOnly(mainMenu);
+  });
+
+  // Settings
+  document.getElementById("chkSfx").addEventListener("change", (e) => {
+    audio.setEnabled(e.target.checked);
+  });
+  document.getElementById("rngVolume").addEventListener("input", (e) => {
+    audio.setVolume(Number(e.target.value) / 100);
+  });
+  document.getElementById("chkBeatAssist").addEventListener("change", (e) => {
+    engine.state.beatAssist = e.target.checked;
+  });
+  document.getElementById("chkReducedGlow").addEventListener("change", (e) => {
+    engine.state.reducedGlow = e.target.checked;
+  });
+
+  // Keyboard Controls
+  window.addEventListener("keydown", (e) => {
+    engine.state.keys[e.code] = true;
+    if (engine.state.mode === "playing") {
+      if (e.code === "Digit1") engine.setBand(0);
+      else if (e.code === "Digit2") engine.setBand(1);
+      else if (e.code === "Digit3") engine.setBand(2);
+      else if (e.code === "Digit4") engine.setBand(3);
+      else if (e.code === "Space") {
+        e.preventDefault();
+        engine.triggerPulse();
+      } else if (e.code === "Escape") {
+        engine.state.mode = "paused";
+        showOnly(pauseOverlay);
+      }
+    } else if (engine.state.mode === "paused" && e.code === "Escape") {
+      engine.state.mode = "playing";
+      showOnly(null);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    engine.state.keys[e.code] = false;
+  });
+
+  // Mouse Controls
+  canvas.addEventListener("mousemove", (e) => {
+    const pt = renderer.screenToWorld(e.clientX, e.clientY);
+    engine.aimAtWorldPoint(pt.x, pt.y);
+  });
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || engine.state.mode !== "playing") return;
+    audio.unlock();
+    const pt = renderer.screenToWorld(e.clientX, e.clientY);
+    engine.aimAtWorldPoint(pt.x, pt.y);
+    const pruned = engine.tryPruneAt(pt.x, pt.y);
+    if (!pruned) {
+      engine.triggerPulse();
+    }
+  });
+
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (engine.state.mode !== "playing") return;
+      e.preventDefault();
+      engine.setBand(engine.state.player.bandIndex + (e.deltaY > 0 ? 1 : -1));
+    },
+    { passive: false }
+  );
+
+  // Responsive Resize
+  function handleResize() {
+    renderer.resize(canvas);
+  }
+  window.addEventListener("resize", handleResize);
+  handleResize();
+
+  // Main requestAnimationFrame Loop
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    engine.update(dt);
+    renderer.render(ctx, engine.state);
+    if (engine.state.mode === "playing") {
+      updateHud();
+    }
+    checkResultModal();
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
