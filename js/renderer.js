@@ -33,20 +33,96 @@ window.GameRenderer = (() => {
     };
   }
 
+  const THEMES = {
+    1: {
+      skyTop: "#132922", skyMid: "#1e4033", skyBot: "#0e1a16",
+      archInner: "rgba(242, 232, 196, 0.28)", archOuter: "rgba(96, 178, 140, 0.14)",
+      sunbeam: "248, 232, 182",
+      tableTop: "#543826", tableMid: "#362217", tableBot: "#1a100a",
+      canopy: ["#2b6b4d", "#347d57", "#2f7450", "#286145", "#3f8e60"],
+      canopyHighlight: "rgba(155, 232, 170, 0.26)",
+      petal: "rgba(255, 198, 214, 0.65)", mote: "rgba(240, 245, 185, 0.55)",
+      crystal: "#7ee8d0",
+    },
+    2: {
+      skyTop: "#201836", skyMid: "#33264d", skyBot: "#121324",
+      archInner: "rgba(255, 198, 224, 0.24)", archOuter: "rgba(110, 195, 255, 0.14)",
+      sunbeam: "190, 220, 255",
+      tableTop: "#493242", tableMid: "#2c1d2b", tableBot: "#140d15",
+      canopy: ["#286475", "#357f8c", "#6c3f7a", "#2a5d6e", "#448a94"],
+      canopyHighlight: "rgba(180, 235, 255, 0.24)",
+      petal: "rgba(255, 180, 235, 0.65)", mote: "rgba(130, 225, 255, 0.6)",
+      crystal: "#a8d8ff",
+    },
+    3: {
+      skyTop: "#0e1a26", skyMid: "#172d3a", skyBot: "#091118",
+      archInner: "rgba(130, 210, 200, 0.18)", archOuter: "rgba(55, 115, 120, 0.12)",
+      sunbeam: "155, 230, 210",
+      tableTop: "#362b24", tableMid: "#211914", tableBot: "#100c09",
+      canopy: ["#1c4740", "#22574c", "#1b403a", "#173833", "#29695b"],
+      canopyHighlight: "rgba(110, 215, 190, 0.22)",
+      petal: "rgba(255, 214, 130, 0.55)", mote: "rgba(255, 220, 115, 0.65)",
+      crystal: "#ffd27a",
+    },
+    4: {
+      skyTop: "#0f2420", skyMid: "#1f2e3b", skyBot: "#0b1414",
+      archInner: "rgba(120, 255, 195, 0.18)", archOuter: "rgba(165, 110, 255, 0.12)",
+      sunbeam: "145, 255, 205",
+      tableTop: "#342a22", tableMid: "#211a14", tableBot: "#0f0b08",
+      canopy: ["#1e5e4b", "#2a7558", "#3a4575", "#1c4d3e", "#368a65"],
+      canopyHighlight: "rgba(130, 255, 195, 0.25)",
+      petal: "rgba(155, 255, 215, 0.6)", mote: "rgba(195, 150, 255, 0.65)",
+      crystal: "#9efad8",
+    },
+    5: {
+      skyTop: "#14111d", skyMid: "#261f33", skyBot: "#0b0910",
+      archInner: "rgba(255, 224, 140, 0.28)", archOuter: "rgba(190, 135, 255, 0.16)",
+      sunbeam: "255, 228, 150",
+      tableTop: "#4f3a20", tableMid: "#302212", tableBot: "#140e07",
+      canopy: ["#2d4e54", "#3d6966", "#5c4a75", "#274147", "#4f7a6d"],
+      canopyHighlight: "rgba(255, 232, 165, 0.28)",
+      petal: "rgba(255, 236, 175, 0.7)", mote: "rgba(255, 215, 120, 0.72)",
+      crystal: "#ffe596",
+    },
+  };
+
+  function getTheme(state) {
+    const def = window.GameConfig.LEVELS[state.levelIndex] || window.GameConfig.LEVELS[0];
+    return THEMES[def.level] || THEMES[1];
+  }
+
   function drawBackground(ctx, state) {
-    // Deep conservatory twilight gradient
+    const t = getTheme(state);
+    // Subtle parallax offset based on pointer position
+    const px = ((state.pointer.x || WORLD.width / 2) - WORLD.width / 2) * 0.02;
+    const py = ((state.pointer.y || WORLD.height / 2) - WORLD.height / 2) * 0.015;
+
     const bg = ctx.createLinearGradient(0, 0, 0, WORLD.height);
-    bg.addColorStop(0, "#10211c");
-    bg.addColorStop(0.55, "#193028");
-    bg.addColorStop(1, "#0d1614");
+    bg.addColorStop(0, t.skyTop);
+    bg.addColorStop(0.55, t.skyMid);
+    bg.addColorStop(1, t.skyBot);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 
-    // Moonlit shoji arch window behind the bonsai
+    // Distant parallax mountain / garden ridge
     ctx.save();
+    ctx.translate(-px * 0.6, -py * 0.4);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+    ctx.beginPath();
+    ctx.moveTo(-40, WORLD.groundY);
+    ctx.quadraticCurveTo(220, 380, 480, 470);
+    ctx.quadraticCurveTo(780, 360, 1080, 460);
+    ctx.quadraticCurveTo(1220, 420, 1340, WORLD.groundY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Moonlit shoji arch window behind the bonsai (parallax layer)
+    ctx.save();
+    ctx.translate(-px, -py);
     const archGrad = ctx.createRadialGradient(640, 220, 40, 640, 240, 390);
-    archGrad.addColorStop(0, "rgba(235, 225, 190, 0.24)");
-    archGrad.addColorStop(0.55, "rgba(104, 174, 146, 0.12)");
+    archGrad.addColorStop(0, t.archInner);
+    archGrad.addColorStop(0.55, t.archOuter);
     archGrad.addColorStop(1, "rgba(16, 33, 28, 0)");
     ctx.fillStyle = archGrad;
     ctx.beginPath();
@@ -76,7 +152,7 @@ window.GameRenderer = (() => {
     // Ambient sunbeams drifting diagonally
     ctx.save();
     const beamAlpha = 0.045 + Math.sin(state.elapsed * 0.4) * 0.015;
-    ctx.fillStyle = `rgba(246, 229, 177, ${beamAlpha})`;
+    ctx.fillStyle = `rgba(${t.sunbeam}, ${beamAlpha})`;
     ctx.beginPath();
     ctx.moveTo(220, 0);
     ctx.lineTo(430, 0);
@@ -88,17 +164,46 @@ window.GameRenderer = (() => {
   }
 
   function drawBonsaiGarden(ctx, state) {
+    const t = getTheme(state);
     // Wooden display table
     const tableGrad = ctx.createLinearGradient(0, WORLD.groundY - 12, 0, WORLD.height);
-    tableGrad.addColorStop(0, "#4c3222");
-    tableGrad.addColorStop(0.25, "#321f15");
-    tableGrad.addColorStop(1, "#180f0a");
+    tableGrad.addColorStop(0, t.tableTop);
+    tableGrad.addColorStop(0.25, t.tableMid);
+    tableGrad.addColorStop(1, t.tableBot);
     ctx.fillStyle = tableGrad;
     ctx.fillRect(0, WORLD.groundY - 10, WORLD.width, WORLD.height - WORLD.groundY + 10);
 
     // Brass table trim
-    ctx.fillStyle = "rgba(218, 179, 108, 0.32)";
+    ctx.fillStyle = "rgba(218, 179, 108, 0.36)";
     ctx.fillRect(0, WORLD.groundY - 10, WORLD.width, 3);
+
+    // Decorative glowing crystals beside the bonsai pot
+    const crystals = [
+      { x: 465, y: WORLD.groundY - 12, h: 30, w: 11, tilt: -0.22 },
+      { x: 482, y: WORLD.groundY - 12, h: 20, w: 8, tilt: 0.14 },
+      { x: 800, y: WORLD.groundY - 12, h: 28, w: 10, tilt: 0.2 },
+      { x: 816, y: WORLD.groundY - 12, h: 18, w: 7, tilt: -0.15 },
+    ];
+    for (const cr of crystals) {
+      ctx.save();
+      ctx.translate(cr.x, cr.y);
+      ctx.rotate(cr.tilt);
+      if (!state.reducedGlow) {
+        ctx.shadowColor = t.crystal;
+        ctx.shadowBlur = 12 + state.beatPulse * 6;
+      }
+      ctx.fillStyle = t.crystal;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(0, -cr.h);
+      ctx.lineTo(cr.w * 0.6, -cr.h * 0.35);
+      ctx.lineTo(cr.w * 0.45, 0);
+      ctx.lineTo(-cr.w * 0.45, 0);
+      ctx.lineTo(-cr.w * 0.6, -cr.h * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Ceramic bonsai pot
     ctx.save();
@@ -160,13 +265,13 @@ window.GameRenderer = (() => {
     ctx.quadraticCurveTo(705, 240, 755, 195);
     ctx.stroke();
 
-    // Foliage canopy clusters (soft jade + blossom highlights)
+    // Foliage canopy clusters (themed per level + animated sway)
     const clusters = [
-      { x: 345, y: 265, rx: 95, ry: 48, c: "#2b6b4d" },
-      { x: 525, y: 175, rx: 112, ry: 54, c: "#347d57" },
-      { x: 755, y: 175, rx: 108, ry: 50, c: "#2f7450" },
-      { x: 920, y: 265, rx: 98, ry: 48, c: "#286145" },
-      { x: 640, y: 135, rx: 120, ry: 46, c: "#3f8e60" },
+      { x: 345, y: 265, rx: 95, ry: 48, c: t.canopy[0] },
+      { x: 525, y: 175, rx: 112, ry: 54, c: t.canopy[1] },
+      { x: 755, y: 175, rx: 108, ry: 50, c: t.canopy[2] },
+      { x: 920, y: 265, rx: 98, ry: 48, c: t.canopy[3] },
+      { x: 640, y: 135, rx: 120, ry: 46, c: t.canopy[4] },
     ];
     for (const cl of clusters) {
       const sway = Math.sin(state.elapsed * 0.9 + cl.x * 0.01) * 4;
@@ -175,7 +280,7 @@ window.GameRenderer = (() => {
       ctx.ellipse(cl.x + sway, cl.y, cl.rx, cl.ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "rgba(130, 218, 152, 0.22)";
+      ctx.fillStyle = t.canopyHighlight;
       ctx.beginPath();
       ctx.ellipse(cl.x + sway - 14, cl.y - 12, cl.rx * 0.65, cl.ry * 0.45, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -563,18 +668,19 @@ window.GameRenderer = (() => {
   }
 
   function drawPetalsAndParticles(ctx, state) {
+    const t = getTheme(state);
     // Drifting blossom petals & spirit motes
     for (const p of state.petals) {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       if (p.hue === "blossom") {
-        ctx.fillStyle = "rgba(255, 198, 214, 0.55)";
+        ctx.fillStyle = t.petal;
         ctx.beginPath();
         ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        ctx.fillStyle = "rgba(235, 240, 175, 0.5)";
+        ctx.fillStyle = t.mote;
         ctx.beginPath();
         ctx.arc(0, 0, p.size * 0.5, 0, Math.PI * 2);
         ctx.fill();
