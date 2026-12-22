@@ -92,6 +92,9 @@
       const idx = LEVELS.indexOf(lvl);
       const unlocked = engine.isPhaseUnlocked(lvl.phase);
       const completed = engine.isPhaseCompleted(lvl.phase);
+      const bestScore = engine.getBestScore(lvl.phase);
+      const bestStars = engine.getBestStars(lvl.phase);
+      const starStr = "★".repeat(bestStars) + "☆".repeat(3 - bestStars);
       const card = document.createElement("button");
       card.type = "button";
       card.className = `level-card${unlocked ? "" : " locked"}${completed ? " completed" : ""}`;
@@ -99,11 +102,11 @@
       card.innerHTML = `
         <div class="phase-card-top">
           <span class="phase-num">Phase ${lvl.phase}</span>
-          <span class="phase-status">${completed ? "✓" : unlocked ? "PLAY" : "🔒"}</span>
+          <span class="phase-status">${completed ? starStr : unlocked ? "PLAY" : "🔒"}</span>
         </div>
         <h4>${lvl.title}</h4>
         <p>${unlocked ? lvl.objective : "Complete previous phase to unlock."}</p>
-        <div class="phase-meta">${lvl.bpm} BPM · ${lvl.timeLimit}s · ${lvl.locks.length} Locks</div>
+        <div class="phase-meta">${completed ? `Best: ${bestScore} · ` : ""}${lvl.bpm} BPM · ${lvl.timeLimit}s</div>
       `;
       if (unlocked) {
         card.addEventListener("click", () => startLevel(idx));
@@ -209,9 +212,11 @@
         resultMessage.textContent = `${curDef.objective}`;
         btnNext.textContent = "Retry Phase";
       }
-      resScore.textContent = st.score;
-      resTime.textContent = formatTime(st.timeLeft);
-      resLocks.textContent = `${unlockedCount}/${st.locks.length}`;
+      const acc = st.rhythmTotal > 0 ? Math.round((st.rhythmHits / st.rhythmTotal) * 100) : 100;
+      const starsStr = st.mode === "victory" ? "★".repeat(st.lastStars) + "☆".repeat(3 - st.lastStars) : "☆☆☆";
+      resScore.textContent = `${st.score} (Best: ${engine.getBestScore(curDef.phase)})`;
+      resTime.textContent = `${formatTime(st.timeLeft)} · ${acc}% Acc`;
+      resLocks.textContent = `${unlockedCount}/${st.locks.length} · ${starsStr}`;
       showOnly(resultOverlay);
     }
   }
@@ -292,27 +297,79 @@
     showOnly(mainMenu);
   });
 
-  // Settings
-  document.getElementById("chkMute").addEventListener("change", (e) => {
+  // Settings (persisted in localStorage)
+  const SETTINGS_KEY = "g0860_bonsai_settings_v1";
+  const chkMute = document.getElementById("chkMute");
+  const chkSfx = document.getElementById("chkSfx");
+  const rngVolume = document.getElementById("rngVolume");
+  const rngMusicVolume = document.getElementById("rngMusicVolume");
+  const chkBeatAssist = document.getElementById("chkBeatAssist");
+  const chkReducedGlow = document.getElementById("chkReducedGlow");
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({
+          muted: chkMute.checked,
+          sfx: chkSfx.checked,
+          sfxVolume: Number(rngVolume.value),
+          musicVolume: Number(rngMusicVolume.value),
+          beatAssist: chkBeatAssist.checked,
+          reducedGlow: chkReducedGlow.checked,
+        })
+      );
+    } catch (_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (typeof s.muted === "boolean") chkMute.checked = s.muted;
+      if (typeof s.sfx === "boolean") chkSfx.checked = s.sfx;
+      if (typeof s.sfxVolume === "number") rngVolume.value = String(s.sfxVolume);
+      if (typeof s.musicVolume === "number") rngMusicVolume.value = String(s.musicVolume);
+      if (typeof s.beatAssist === "boolean") chkBeatAssist.checked = s.beatAssist;
+      if (typeof s.reducedGlow === "boolean") chkReducedGlow.checked = s.reducedGlow;
+    } catch (_) {}
+    audio.setMuted(chkMute.checked);
+    audio.setEnabled(chkSfx.checked);
+    audio.setVolume(Number(rngVolume.value) / 100);
+    audio.setMusicVolume(Number(rngMusicVolume.value) / 100);
+    engine.state.beatAssist = chkBeatAssist.checked;
+    engine.state.reducedGlow = chkReducedGlow.checked;
+  }
+
+  loadSettings();
+
+  chkMute.addEventListener("change", (e) => {
     audio.setMuted(e.target.checked);
+    saveSettings();
     if (!e.target.checked && engine.state.mode === "playing") {
       audio.startMusic();
     }
   });
-  document.getElementById("chkSfx").addEventListener("change", (e) => {
+  chkSfx.addEventListener("change", (e) => {
     audio.setEnabled(e.target.checked);
+    saveSettings();
   });
-  document.getElementById("rngVolume").addEventListener("input", (e) => {
+  rngVolume.addEventListener("input", (e) => {
     audio.setVolume(Number(e.target.value) / 100);
+    saveSettings();
   });
-  document.getElementById("rngMusicVolume").addEventListener("input", (e) => {
+  rngMusicVolume.addEventListener("input", (e) => {
     audio.setMusicVolume(Number(e.target.value) / 100);
+    saveSettings();
   });
-  document.getElementById("chkBeatAssist").addEventListener("change", (e) => {
+  chkBeatAssist.addEventListener("change", (e) => {
     engine.state.beatAssist = e.target.checked;
+    saveSettings();
   });
-  document.getElementById("chkReducedGlow").addEventListener("change", (e) => {
+  chkReducedGlow.addEventListener("change", (e) => {
     engine.state.reducedGlow = e.target.checked;
+    saveSettings();
   });
 
   // Keyboard Controls

@@ -16,11 +16,13 @@ window.GameEngine = (() => {
           return {
             unlockedPhase: clamp(parsed.unlockedPhase, 1, LEVELS.length),
             completedPhases: Array.isArray(parsed.completedPhases) ? parsed.completedPhases : [],
+            bestScores: parsed.bestScores && typeof parsed.bestScores === "object" ? parsed.bestScores : {},
+            bestStars: parsed.bestStars && typeof parsed.bestStars === "object" ? parsed.bestStars : {},
           };
         }
       }
     } catch (_) {}
-    return { unlockedPhase: 1, completedPhases: [] };
+    return { unlockedPhase: 1, completedPhases: [], bestScores: {}, bestStars: {} };
   }
 
   function saveProgress(prog) {
@@ -152,6 +154,7 @@ window.GameEngine = (() => {
     mismatchFlash: 0,
     rhythmTotal: 0,
     rhythmHits: 0,
+    lastStars: 0,
 
     petals: [],
     particles: [],
@@ -271,14 +274,47 @@ window.GameEngine = (() => {
     return progress.completedPhases.includes(phaseNumber);
   }
 
-  function markPhaseCompleted(phaseNumber) {
+  function calculateStars() {
+    const def = LEVELS[state.levelIndex] || LEVELS[0];
+    const acc = state.rhythmTotal > 0 ? state.rhythmHits / state.rhythmTotal : 1;
+    const timeRatio = state.timeLeft / (def.timeLimit || 120);
+    let stars = 1;
+    if (acc >= 0.55 || timeRatio >= 0.25) stars = 2;
+    if (acc >= 0.78 && timeRatio >= 0.3) stars = 3;
+    return stars;
+  }
+
+  function markPhaseCompleted(phaseNumber, score, stars) {
     if (!progress.completedPhases.includes(phaseNumber)) {
       progress.completedPhases.push(phaseNumber);
     }
+    const prevScore = progress.bestScores[phaseNumber] || 0;
+    if (score > prevScore) progress.bestScores[phaseNumber] = score;
+    const prevStars = progress.bestStars[phaseNumber] || 0;
+    if (stars > prevStars) progress.bestStars[phaseNumber] = stars;
     if (phaseNumber >= progress.unlockedPhase && phaseNumber < LEVELS.length) {
       progress.unlockedPhase = phaseNumber + 1;
     }
     saveProgress(progress);
+  }
+
+  function getBestScore(phaseNumber) {
+    return progress.bestScores[phaseNumber] || 0;
+  }
+
+  function getBestStars(phaseNumber) {
+    return progress.bestStars[phaseNumber] || 0;
+  }
+
+  function getOverallProgress() {
+    const totalStars = Object.values(progress.bestStars).reduce((a, b) => a + b, 0);
+    return {
+      completed: progress.completedPhases.length,
+      totalPhases: LEVELS.length,
+      totalStars,
+      maxStars: LEVELS.length * 3,
+      unlockedPhase: progress.unlockedPhase,
+    };
   }
 
   function allLocksUnlocked() {
@@ -643,7 +679,9 @@ window.GameEngine = (() => {
         if (state.balanceHold >= state.mechanics.holdDuration) {
           state.score += Math.round(state.timeLeft * 10);
           const def = LEVELS[state.levelIndex];
-          markPhaseCompleted(def.phase);
+          const stars = calculateStars();
+          state.lastStars = stars;
+          markPhaseCompleted(def.phase, state.score, stars);
           state.mode = "victory";
           if (state.levelIndex === LEVELS.length - 1) {
             window.GameAudio.finalVictory();
@@ -686,6 +724,9 @@ window.GameEngine = (() => {
     isOnBeat,
     isPhaseUnlocked,
     isPhaseCompleted,
+    getBestScore,
+    getBestStars,
+    getOverallProgress,
     adjustSupplySplit,
     getTimingGrade,
     progress,
