@@ -20,13 +20,17 @@
         </div>
         <div class="hud-pill">
           <span class="hud-label">TIME</span>
-          <span id="hudTimer" class="hud-value">02:00</span>
+          <span id="hudTimer" class="hud-value">02:30</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">ACC</span>
+          <span id="hudAccuracy" class="hud-value">100%</span>
         </div>
       </div>
 
       <div class="hud-group hud-center">
         <div class="hud-pill hud-pill-accent">
-          <span class="hud-label">LEVEL</span>
+          <span class="hud-label">LVL</span>
           <span id="hudLevel" class="hud-value">1</span>
         </div>
         <div class="hud-pill hud-pill-accent">
@@ -40,13 +44,28 @@
       </div>
 
       <div class="hud-group">
+        <div class="hud-pill hud-meter-pill" title="Dual Chute Meters">
+          <span class="hud-label">L</span>
+          <div class="mini-bar"><div id="hudChuteL" class="mini-fill"></div></div>
+          <span class="hud-label">R</span>
+          <div class="mini-bar"><div id="hudChuteR" class="mini-fill"></div></div>
+        </div>
+        <div class="hud-pill" title="Energy Supply Split">
+          <span class="hud-label">SUP</span>
+          <span id="hudSupply" class="hud-value">50/50</span>
+        </div>
         <div class="hud-pill mode-pill" id="hudToolPill">
-          <span class="hud-label">TOOL</span>
-          <span id="hudTool" class="hud-value">PRISM</span>
+          <span class="hud-label">BAND</span>
+          <span id="hudTool" class="hud-value">FIRE</span>
         </div>
         <button id="btnPause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">II</button>
       </div>
     </header>
+
+    <!-- Live Elemental Objective Pill -->
+    <div id="objectiveBanner" class="objective-banner hidden">
+      <span id="hudObjective">Unlock Fire &amp; Water locks</span>
+    </div>
 
     <!-- Subtle bottom control hint during gameplay -->
     <div id="controlBar" class="control-bar hidden">
@@ -69,10 +88,11 @@
         </p>
 
         <nav class="menu-actions" aria-label="Main Menu">
-          <button id="btnPlay" class="btn btn-primary">Play</button>
-          <button id="btnLevelSelect" class="btn">Level Select</button>
+          <button id="btnPlay" class="btn btn-primary">Play Game</button>
+          <button id="btnLevelSelect" class="btn">Select Level</button>
           <button id="btnHowToPlay" class="btn">How to Play</button>
           <button id="btnSettings" class="btn">Settings</button>
+          <button id="btnCredits" class="btn">Credits</button>
         </nav>
 
         <div class="element-legend" aria-hidden="true">
@@ -86,14 +106,49 @@
 
     <!-- Level Select Overlay -->
     <section id="levelSelectOverlay" class="overlay hidden">
-      <div class="modal-card">
+      <div class="modal-card modal-wide">
         <div class="modal-header">
-          <h2>Level Select</h2>
+          <h2>Select Level</h2>
           <button class="icon-btn modal-close" data-close="levelSelectOverlay" aria-label="Close">×</button>
         </div>
-        <div id="levelGrid" class="level-grid"></div>
+        <div id="levelGrid" class="level-cards-grid"></div>
         <div class="modal-footer">
           <button class="btn" data-close="levelSelectOverlay">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase Select Overlay -->
+    <section id="phaseSelectOverlay" class="overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h2 id="phaseSelectTitle">Level 1 – FIRST LIGHT</h2>
+          <button class="icon-btn modal-close" id="btnPhaseClose" aria-label="Close">×</button>
+        </div>
+        <div id="phaseGrid" class="phase-row"></div>
+        <div class="modal-footer">
+          <button class="btn" id="btnBackToLevels">Back to Levels</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Credits Overlay -->
+    <section id="creditsOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Credits</h2>
+          <button class="icon-btn modal-close" data-close="creditsOverlay" aria-label="Close">×</button>
+        </div>
+        <p class="muted-text">
+          <strong>G0860: Bonsai Spectroscope</strong><br />
+          A rhythm-based optical puzzle game set inside miniature Japanese bonsai gardens.
+        </p>
+        <div class="guide-item" style="text-align:center; margin-bottom:12px;">
+          <h3>Game Design &amp; Engineering</h3>
+          <p>HTML5 Canvas 2D Engine · Procedural Web Audio Synthesizer · Vanilla JavaScript &amp; CSS3</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-close="creditsOverlay">Back to Menu</button>
         </div>
       </div>
     </section>

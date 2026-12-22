@@ -123,6 +123,119 @@ html, body {
   box-shadow: 0 0 18px rgba(255, 224, 150, 0.95);
 }
 
+/* HUD Dual Chute Mini Meters */
+.hud-meter-pill {
+  gap: 6px;
+}
+
+.mini-bar {
+  width: 44px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.mini-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #49c49d, #ffe99c);
+  transition: width 0.08s linear;
+}
+
+.mini-fill.overload {
+  background: linear-gradient(90deg, #d93b3b, #ff997a);
+}
+
+/* Live Elemental Objective Banner */
+.objective-banner {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(10, 18, 16, 0.72);
+  border: 1px solid rgba(228, 185, 104, 0.35);
+  color: #f4e6c2;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  z-index: 19;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+/* Level Selection Artwork Cards */
+.level-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  text-align: left;
+}
+
+.level-art-card {
+  padding: 16px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border-brass);
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 126px;
+  text-align: left;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.level-art-card:hover:not(.locked) {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  border-color: #ffe299;
+}
+
+.level-art-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: var(--border-soft);
+}
+
+.level-art-card.theme-l1 { background: linear-gradient(145deg, #1b4435, #10241d); }
+.level-art-card.theme-l2 { background: linear-gradient(145deg, #3c295c, #18233a); }
+.level-art-card.theme-l3 { background: linear-gradient(145deg, #1b3d42, #0e1d22); }
+.level-art-card.theme-l4 { background: linear-gradient(145deg, #1e4d41, #2e2547); }
+.level-art-card.theme-l5 { background: linear-gradient(145deg, #4b3820, #231a30); }
+
+.level-art-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.level-art-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #fff6e5;
+}
+
+.level-art-card p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(244, 239, 227, 0.78);
+}
+
+@media (max-width: 720px) {
+  .level-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .icon-btn {
   width: 36px;
   height: 36px;

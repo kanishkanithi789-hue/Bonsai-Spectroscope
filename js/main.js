@@ -10,17 +10,27 @@
 
   // UI Elements
   const hud = document.getElementById("hud");
+  const objectiveBanner = document.getElementById("objectiveBanner");
+  const hudObjective = document.getElementById("hudObjective");
   const controlBar = document.getElementById("controlBar");
   const hudScore = document.getElementById("hudScore");
   const hudTimer = document.getElementById("hudTimer");
+  const hudAccuracy = document.getElementById("hudAccuracy");
   const hudLevel = document.getElementById("hudLevel");
   const hudPhase = document.getElementById("hudPhase");
   const hudCombo = document.getElementById("hudCombo");
+  const hudChuteL = document.getElementById("hudChuteL");
+  const hudChuteR = document.getElementById("hudChuteR");
+  const hudSupply = document.getElementById("hudSupply");
   const hudTool = document.getElementById("hudTool");
   const beatDot = document.getElementById("beatDot");
 
   const mainMenu = document.getElementById("mainMenu");
   const levelSelectOverlay = document.getElementById("levelSelectOverlay");
+  const phaseSelectOverlay = document.getElementById("phaseSelectOverlay");
+  const phaseSelectTitle = document.getElementById("phaseSelectTitle");
+  const phaseGrid = document.getElementById("phaseGrid");
+  const creditsOverlay = document.getElementById("creditsOverlay");
   const levelGrid = document.getElementById("levelGrid");
   const howToPlayOverlay = document.getElementById("howToPlayOverlay");
   const settingsOverlay = document.getElementById("settingsOverlay");
@@ -41,8 +51,16 @@
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
+  const LEVEL_DESCS = {
+    1: "Peaceful green bonsai terrace — learn spectral dispersion and elemental locks.",
+    2: "Colorful spectral garden — split channels, drain pressure, and growing knots.",
+    3: "Dense bonsai labyrinth — moving canopies and rapid-decay frequencies.",
+    4: "Overgrown magical forest — knot storms, unstable channels, and tight sync.",
+    5: "Ancient glowing sanctuary — master all 6 locks and the Final Spectrum.",
+  };
+
   function showOnly(overlay) {
-    [mainMenu, levelSelectOverlay, howToPlayOverlay, settingsOverlay, pauseOverlay, resultOverlay].forEach((el) => {
+    [mainMenu, levelSelectOverlay, phaseSelectOverlay, howToPlayOverlay, settingsOverlay, creditsOverlay, pauseOverlay, resultOverlay].forEach((el) => {
       el.classList.add("hidden");
     });
     if (overlay) overlay.classList.remove("hidden");
@@ -50,6 +68,7 @@
 
   function setGameplayHud(visible) {
     hud.classList.toggle("hidden", !visible);
+    objectiveBanner.classList.toggle("hidden", !visible);
     controlBar.classList.toggle("hidden", !visible);
   }
 
@@ -63,49 +82,63 @@
     resultShown = false;
   }
 
+  function openPhaseSelect(levelNum) {
+    const grp = LEVEL_TITLES.find((g) => g.level === levelNum) || LEVEL_TITLES[0];
+    phaseSelectTitle.textContent = `LEVEL ${grp.level} – ${grp.title}`;
+    phaseGrid.innerHTML = "";
+    const phases = LEVELS.filter((p) => p.level === levelNum);
+    phases.forEach((lvl) => {
+      const idx = LEVELS.indexOf(lvl);
+      const unlocked = engine.isPhaseUnlocked(lvl.phase);
+      const completed = engine.isPhaseCompleted(lvl.phase);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `level-card${unlocked ? "" : " locked"}${completed ? " completed" : ""}`;
+      card.disabled = !unlocked;
+      card.innerHTML = `
+        <div class="phase-card-top">
+          <span class="phase-num">Phase ${lvl.phase}</span>
+          <span class="phase-status">${completed ? "✓" : unlocked ? "PLAY" : "🔒"}</span>
+        </div>
+        <h4>${lvl.title}</h4>
+        <p>${unlocked ? lvl.objective : "Complete previous phase to unlock."}</p>
+        <div class="phase-meta">${lvl.bpm} BPM · ${lvl.timeLimit}s · ${lvl.locks.length} Locks</div>
+      `;
+      if (unlocked) {
+        card.addEventListener("click", () => startLevel(idx));
+      }
+      phaseGrid.appendChild(card);
+    });
+    showOnly(phaseSelectOverlay);
+  }
+
   function buildLevelSelect() {
     levelGrid.innerHTML = "";
     LEVEL_TITLES.forEach((grp) => {
       const phases = LEVELS.filter((p) => p.level === grp.level);
       const firstPhase = phases[0]?.phase || 1;
-      const levelUnlocked = engine.isPhaseUnlocked(firstPhase);
+      const unlocked = engine.isPhaseUnlocked(firstPhase);
+      const doneCount = phases.filter((p) => engine.isPhaseCompleted(p.phase)).length;
 
-      const section = document.createElement("div");
-      section.className = `level-section${levelUnlocked ? "" : " level-locked"}`;
-
-      const heading = document.createElement("h3");
-      heading.className = "level-section-title";
-      heading.textContent = `LEVEL ${grp.level} – ${grp.title}`;
-      section.appendChild(heading);
-
-      const row = document.createElement("div");
-      row.className = "phase-row";
-
-      phases.forEach((lvl) => {
-        const idx = LEVELS.indexOf(lvl);
-        const unlocked = engine.isPhaseUnlocked(lvl.phase);
-        const completed = engine.isPhaseCompleted(lvl.phase);
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = `level-card${unlocked ? "" : " locked"}${completed ? " completed" : ""}`;
-        card.disabled = !unlocked;
-        card.innerHTML = `
-          <div class="phase-card-top">
-            <span class="phase-num">Phase ${lvl.phase}</span>
-            <span class="phase-status">${completed ? "✓" : unlocked ? "PLAY" : "🔒"}</span>
-          </div>
-          <h4>${lvl.title}</h4>
-          <p>${unlocked ? lvl.objective : "Complete previous phase to unlock."}</p>
-          <div class="phase-meta">${lvl.bpm} BPM · ${lvl.timeLimit}s · ${lvl.locks.length} Locks</div>
-        `;
-        if (unlocked) {
-          card.addEventListener("click", () => startLevel(idx));
-        }
-        row.appendChild(card);
-      });
-
-      section.appendChild(row);
-      levelGrid.appendChild(section);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `level-art-card theme-l${grp.level}${unlocked ? "" : " locked"}`;
+      card.disabled = !unlocked;
+      card.innerHTML = `
+        <div class="level-art-top">
+          <span class="level-badge">LEVEL ${grp.level}</span>
+          <span class="level-prog">${unlocked ? `${doneCount}/4` : "LOCKED"}</span>
+        </div>
+        <h3>${grp.title}</h3>
+        <p>${LEVEL_DESCS[grp.level]}</p>
+      `;
+      if (unlocked) {
+        card.addEventListener("click", () => {
+          audio.click();
+          openPhaseSelect(grp.level);
+        });
+      }
+      levelGrid.appendChild(card);
     });
   }
 
@@ -117,10 +150,26 @@
     hudLevel.textContent = def.level;
     hudPhase.textContent = def.phase;
     hudCombo.textContent = `x${st.combo}`;
+    const acc = st.rhythmTotal > 0 ? Math.round((st.rhythmHits / st.rhythmTotal) * 100) : 100;
+    hudAccuracy.textContent = `${acc}%`;
+
+    hudChuteL.style.width = `${Math.round(st.chutes.left.fill * 100)}%`;
+    hudChuteR.style.width = `${Math.round(st.chutes.right.fill * 100)}%`;
+    hudChuteL.classList.toggle("overload", st.chutes.left.overload);
+    hudChuteR.classList.toggle("overload", st.chutes.right.overload);
+    hudSupply.textContent = `${Math.round((1 - st.supplySplit) * 100)}/${Math.round(st.supplySplit * 100)}`;
 
     const elem = ELEMENTS[ELEMENT_ORDER[st.player.bandIndex]];
     hudTool.textContent = elem.name.toUpperCase();
     hudTool.style.color = elem.color;
+
+    const rem = st.locks.filter((l) => !l.unlocked);
+    if (rem.length > 0) {
+      const names = [...new Set(rem.map((l) => ELEMENTS[l.element].name))].join(", ");
+      hudObjective.textContent = `Locks left (${rem.length}): ${names}`;
+    } else {
+      hudObjective.textContent = `Balance both chutes ≥ ${Math.round(st.mechanics.targetMin * 100)}% (${Math.round(st.balanceHold * 100 / st.mechanics.holdDuration)}%)`;
+    }
 
     beatDot.classList.toggle("pulse", st.beatPulse > 0.55);
   }
@@ -136,12 +185,22 @@
       const hasNext = st.mode === "victory" && st.levelIndex < LEVELS.length - 1;
       const btnNext = document.getElementById("btnNextPhase");
       if (st.mode === "victory") {
-        resultBadge.textContent = st.levelIndex === LEVELS.length - 1 ? "GRAND MASTER" : "HARMONIZED";
-        resultTitle.textContent = `Phase ${curDef.phase}: ${curDef.title}`;
-        resultMessage.textContent = hasNext
-          ? `Phase ${curDef.phase + 1} unlocked! Ready for the next harmonic garden.`
-          : "You completed all 5 levels and mastered the Final Spectrum!";
-        btnNext.textContent = hasNext ? `Next: Phase ${curDef.phase + 1}` : "Replay Final Spectrum";
+        const isFinal = st.levelIndex === LEVELS.length - 1;
+        const isLevelComplete = !isFinal && curDef.phase % 4 === 0;
+        resultBadge.textContent = isFinal ? "FINAL VICTORY" : isLevelComplete ? "LEVEL COMPLETE" : "PHASE COMPLETE";
+        resultTitle.textContent = isFinal
+          ? "The Final Spectrum Mastered!"
+          : isLevelComplete
+          ? `Level ${curDef.level} Complete!`
+          : `Phase ${curDef.phase}: ${curDef.title}`;
+        resultMessage.textContent = isFinal
+          ? "You completed all 5 levels and harmonized every miniature bonsai garden."
+          : isLevelComplete
+          ? `Level ${curDef.level + 1} is now unlocked! Advance to the next garden.`
+          : hasNext
+          ? `Phase ${curDef.phase + 1} unlocked! Ready for the next harmonic challenge.`
+          : "Garden harmonized!";
+        btnNext.textContent = hasNext ? (isLevelComplete ? `Enter Level ${curDef.level + 1}` : `Next: Phase ${curDef.phase + 1}`) : "Replay Final Spectrum";
       } else {
         resultBadge.textContent = "TIME UP";
         resultTitle.textContent = "Twilight Fell";
@@ -169,6 +228,20 @@
   document.getElementById("btnSettings").addEventListener("click", () => {
     audio.click();
     showOnly(settingsOverlay);
+  });
+  document.getElementById("btnCredits").addEventListener("click", () => {
+    audio.click();
+    showOnly(creditsOverlay);
+  });
+  document.getElementById("btnBackToLevels").addEventListener("click", () => {
+    audio.click();
+    buildLevelSelect();
+    showOnly(levelSelectOverlay);
+  });
+  document.getElementById("btnPhaseClose").addEventListener("click", () => {
+    audio.click();
+    buildLevelSelect();
+    showOnly(levelSelectOverlay);
   });
 
   document.querySelectorAll("[data-close]").forEach((btn) => {

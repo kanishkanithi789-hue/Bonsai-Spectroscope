@@ -150,6 +150,8 @@ window.GameEngine = (() => {
     lastTimingLabel: "",
     lastTimingTimer: 0,
     mismatchFlash: 0,
+    rhythmTotal: 0,
+    rhythmHits: 0,
 
     petals: [],
     particles: [],
@@ -253,6 +255,8 @@ window.GameEngine = (() => {
     state.lastTimingLabel = "";
     state.lastTimingTimer = 0;
     state.mismatchFlash = 0;
+    state.rhythmTotal = 0;
+    state.rhythmHits = 0;
 
     state.particles = [];
     state.floatingTexts = [];
@@ -310,6 +314,8 @@ window.GameEngine = (() => {
     const grade = !state.beatAssist ? "PERFECT" : getTimingGrade();
     state.lastTimingLabel = grade;
     state.lastTimingTimer = 0.75;
+    state.rhythmTotal++;
+    if (grade !== "MISS") state.rhythmHits++;
     const elem = ELEMENT_ORDER[state.player.bandIndex];
 
     if (state.beam.hitType === "lock") {
