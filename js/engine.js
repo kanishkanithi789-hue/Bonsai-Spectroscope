@@ -331,14 +331,15 @@ window.GameEngine = (() => {
           else state.combo = 1;
           spawnParticles(lock.x, lock.y, ELEMENTS[elem].color, 16, 150);
           addFloatingText(lock.x, lock.y - 36, `${grade} +${pts}`, grade === "PERFECT" ? "#fff3b0" : ELEMENTS[elem].core);
-          window.GameAudio.pulse(grade !== "MISS");
+          if (grade === "PERFECT") window.GameAudio.perfect();
+          else window.GameAudio.pulse(grade !== "MISS");
 
           if (lock.charge >= 1 && !lock.unlocked) {
             lock.unlocked = true;
             state.score += 200;
             addFloatingText(lock.x, lock.y - 58, `${ELEMENTS[elem].name.toUpperCase()} UNLOCKED!`, "#fff3be");
             spawnParticles(lock.x, lock.y, "#fff3be", 26, 200);
-            window.GameAudio.unlockElement();
+            window.GameAudio.unlockElement(elem);
           }
           return;
         } else {
@@ -348,7 +349,7 @@ window.GameEngine = (() => {
           state.score = Math.max(0, state.score - 15);
           spawnParticles(lock.x, lock.y, "#ff5c5c", 10, 95);
           addFloatingText(lock.x, lock.y - 36, `WRONG BAND (${ELEMENTS[lock.element].name.toUpperCase()})`, "#ff8a8a");
-          window.GameAudio.pulse(false);
+          window.GameAudio.wrongMatch();
           return;
         }
       }
@@ -644,7 +645,13 @@ window.GameEngine = (() => {
           const def = LEVELS[state.levelIndex];
           markPhaseCompleted(def.phase);
           state.mode = "victory";
-          window.GameAudio.victory();
+          if (state.levelIndex === LEVELS.length - 1) {
+            window.GameAudio.finalVictory();
+          } else if (def.phase % 4 === 0) {
+            window.GameAudio.levelComplete();
+          } else {
+            window.GameAudio.victory();
+          }
         }
       } else {
         state.balanceHold = Math.max(0, state.balanceHold - dt * 0.6);

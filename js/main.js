@@ -74,7 +74,8 @@
 
   function startLevel(index = 0) {
     audio.unlock();
-    audio.click();
+    audio.activate();
+    audio.startMusic();
     engine.loadLevel(index);
     engine.state.mode = "playing";
     showOnly(null);
@@ -179,6 +180,7 @@
     const st = engine.state;
     if ((st.mode === "victory" || st.mode === "gameover") && !resultShown) {
       resultShown = true;
+      audio.stopMusic();
       setGameplayHud(false);
       const unlockedCount = st.locks.filter((l) => l.unlocked).length;
       const curDef = LEVELS[st.levelIndex] || LEVELS[0];
@@ -255,18 +257,21 @@
   document.getElementById("btnPause").addEventListener("click", () => {
     if (engine.state.mode === "playing") {
       audio.click();
+      audio.stopMusic();
       engine.state.mode = "paused";
       showOnly(pauseOverlay);
     }
   });
   document.getElementById("btnResume").addEventListener("click", () => {
     audio.click();
+    audio.startMusic();
     engine.state.mode = "playing";
     showOnly(null);
   });
   document.getElementById("btnRestart").addEventListener("click", () => startLevel(engine.state.levelIndex));
   document.getElementById("btnQuitToMenu").addEventListener("click", () => {
     audio.click();
+    audio.stopMusic();
     engine.state.mode = "menu";
     setGameplayHud(false);
     showOnly(mainMenu);
@@ -281,17 +286,27 @@
   });
   document.getElementById("btnResultMenu").addEventListener("click", () => {
     audio.click();
+    audio.stopMusic();
     engine.state.mode = "menu";
     setGameplayHud(false);
     showOnly(mainMenu);
   });
 
   // Settings
+  document.getElementById("chkMute").addEventListener("change", (e) => {
+    audio.setMuted(e.target.checked);
+    if (!e.target.checked && engine.state.mode === "playing") {
+      audio.startMusic();
+    }
+  });
   document.getElementById("chkSfx").addEventListener("change", (e) => {
     audio.setEnabled(e.target.checked);
   });
   document.getElementById("rngVolume").addEventListener("input", (e) => {
     audio.setVolume(Number(e.target.value) / 100);
+  });
+  document.getElementById("rngMusicVolume").addEventListener("input", (e) => {
+    audio.setMusicVolume(Number(e.target.value) / 100);
   });
   document.getElementById("chkBeatAssist").addEventListener("change", (e) => {
     engine.state.beatAssist = e.target.checked;
